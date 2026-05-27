@@ -1,0 +1,2300 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Travel Planner 旅遊行程規劃器</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #e8f6f4;
+      --bg-deep: #d4ecf0;
+      --surface: rgba(255, 255, 255, 0.84);
+      --surface-strong: rgba(255, 255, 255, 0.96);
+      --line: rgba(42, 103, 131, 0.12);
+      --line-strong: rgba(42, 103, 131, 0.24);
+      --text: #173446;
+      --muted: #557385;
+      --accent: #1d8ca0;
+      --accent-strong: #0f6f88;
+      --accent-soft: #d8f3f1;
+      --mint: #1ea58f;
+      --mint-soft: #dff7ef;
+      --warning: #ef9a43;
+      --danger: #d45b63;
+      --shadow: 0 24px 60px rgba(38, 91, 120, 0.14);
+      --radius-xl: 28px;
+      --radius-lg: 22px;
+      --radius-md: 16px;
+      --radius-sm: 12px;
+      --container: 1180px;
+      --font-sans: "Aptos", "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      --font-display: "Trebuchet MS", "Aptos Display", "Segoe UI", "PingFang TC", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      font-family: var(--font-sans);
+      background:
+        radial-gradient(circle at top left, rgba(123, 215, 230, 0.52), transparent 30%),
+        radial-gradient(circle at top right, rgba(175, 238, 214, 0.52), transparent 28%),
+        linear-gradient(180deg, var(--bg) 0%, #f7fbfc 42%, #edf8fb 100%);
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    body::before,
+    body::after {
+      content: "";
+      position: fixed;
+      z-index: -1;
+      border-radius: 999px;
+      filter: blur(8px);
+      opacity: 0.58;
+    }
+
+    body::before {
+      width: 320px;
+      height: 320px;
+      top: -86px;
+      left: -96px;
+      background: rgba(86, 200, 217, 0.26);
+    }
+
+    body::after {
+      width: 360px;
+      height: 360px;
+      right: -120px;
+      bottom: -110px;
+      background: rgba(110, 206, 171, 0.22);
+    }
+
+    a {
+      color: inherit;
+    }
+
+    .page {
+      width: min(calc(100% - 32px), var(--container));
+      margin: 0 auto;
+      padding: 28px 0 44px;
+    }
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+      padding: 34px;
+      border: 1px solid rgba(255, 255, 255, 0.72);
+      border-radius: var(--radius-xl);
+      background:
+        linear-gradient(135deg, rgba(255, 255, 255, 0.94), rgba(229, 248, 251, 0.88) 48%, rgba(235, 252, 245, 0.94) 100%);
+      box-shadow: var(--shadow);
+      animation: fadeUp 0.7s ease both;
+    }
+
+    .hero::before,
+    .hero::after {
+      content: "";
+      position: absolute;
+      border-radius: 999px;
+      pointer-events: none;
+    }
+
+    .hero::before {
+      width: 220px;
+      height: 220px;
+      right: -48px;
+      top: -48px;
+      background: radial-gradient(circle, rgba(48, 182, 209, 0.22), rgba(48, 182, 209, 0));
+    }
+
+    .hero::after {
+      width: 260px;
+      height: 260px;
+      left: -80px;
+      bottom: -120px;
+      background: radial-gradient(circle, rgba(50, 183, 147, 0.2), rgba(50, 183, 147, 0));
+    }
+
+    .hero-grid {
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(260px, 360px);
+      gap: 24px;
+      align-items: end;
+      z-index: 1;
+    }
+
+    .eyebrow-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .eyebrow,
+    .version-chip,
+    .mini-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .eyebrow {
+      color: var(--accent-strong);
+      background: rgba(29, 140, 160, 0.12);
+      border: 1px solid rgba(29, 140, 160, 0.15);
+    }
+
+    .version-chip {
+      color: #0e5f73;
+      background: rgba(18, 187, 159, 0.12);
+      border: 1px solid rgba(18, 187, 159, 0.18);
+    }
+
+    .hero h1 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(34px, 5vw, 58px);
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+    }
+
+    .hero h1 span {
+      display: block;
+      margin-top: 10px;
+      font-size: clamp(22px, 3vw, 34px);
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: var(--accent-strong);
+    }
+
+    .hero p {
+      max-width: 720px;
+      margin: 18px 0 0;
+      color: var(--muted);
+      font-size: 17px;
+      line-height: 1.8;
+    }
+
+    .hero-side {
+      position: relative;
+      padding: 22px;
+      border-radius: var(--radius-lg);
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid rgba(29, 140, 160, 0.12);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(12px);
+    }
+
+    .hero-side h2 {
+      margin: 0 0 14px;
+      font-size: 18px;
+      letter-spacing: 0.04em;
+    }
+
+    .hero-side ul {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 10px;
+    }
+
+    .hero-side li {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      color: var(--muted);
+      line-height: 1.65;
+      font-size: 14px;
+    }
+
+    .hero-side li::before {
+      content: "";
+      width: 10px;
+      height: 10px;
+      margin-top: 7px;
+      flex: none;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #32c2d6, #21aa87);
+      box-shadow: 0 0 0 5px rgba(29, 140, 160, 0.1);
+    }
+
+    .section {
+      margin-top: 22px;
+      padding: 26px;
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      border-radius: var(--radius-xl);
+      background: var(--surface);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(12px);
+      animation: fadeUp 0.7s ease both;
+    }
+
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 24px;
+      letter-spacing: -0.02em;
+    }
+
+    .section-subtitle {
+      margin: 4px 0 0;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    .instruction-grid,
+    .workspace-grid {
+      display: grid;
+      gap: 20px;
+    }
+
+    .instruction-grid {
+      grid-template-columns: minmax(0, 1.4fr) minmax(220px, 0.8fr);
+      align-items: stretch;
+    }
+
+    .intro-box,
+    .highlight-box,
+    .form-card,
+    .tips-card,
+    .report-shell {
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      background: var(--surface-strong);
+    }
+
+    .intro-box,
+    .highlight-box,
+    .tips-card {
+      padding: 22px;
+    }
+
+    .intro-box p,
+    .highlight-box p,
+    .tips-card p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.8;
+    }
+
+    .mini-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .mini-tag {
+      font-size: 12px;
+      letter-spacing: 0;
+      text-transform: none;
+      color: var(--accent-strong);
+      background: var(--accent-soft);
+      border: 1px solid rgba(29, 140, 160, 0.12);
+      padding: 8px 12px;
+    }
+
+    .workspace-grid {
+      grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.65fr);
+      align-items: start;
+    }
+
+    .form-card {
+      padding: 24px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .field,
+    .field-wide {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .field-wide {
+      grid-column: 1 / -1;
+    }
+
+    label {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select,
+    textarea {
+      width: 100%;
+      border: 1px solid rgba(62, 110, 135, 0.16);
+      border-radius: var(--radius-sm);
+      padding: 14px 15px;
+      background: #fbffff;
+      color: var(--text);
+      font: inherit;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+    }
+
+    input::placeholder,
+    textarea::placeholder {
+      color: #8ba4b0;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      outline: none;
+      border-color: rgba(17, 123, 149, 0.45);
+      box-shadow: 0 0 0 4px rgba(29, 140, 160, 0.12);
+      transform: translateY(-1px);
+    }
+
+    textarea {
+      min-height: 120px;
+      resize: vertical;
+    }
+
+    .checkbox-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      padding: 4px 0 2px;
+    }
+
+    .checkbox-option {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      padding: 14px 14px 13px;
+      border: 1px solid rgba(62, 110, 135, 0.12);
+      border-radius: var(--radius-md);
+      background: #fcffff;
+      cursor: pointer;
+      transition: border-color 0.18s ease, background 0.18s ease, transform 0.18s ease;
+    }
+
+    .checkbox-option:hover {
+      border-color: rgba(29, 140, 160, 0.26);
+      background: #f5feff;
+      transform: translateY(-1px);
+    }
+
+    .checkbox-option input {
+      width: 18px;
+      height: 18px;
+      margin-top: 2px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .checkbox-option strong {
+      display: block;
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+
+    .checkbox-option span {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .tips-card {
+      display: grid;
+      gap: 18px;
+    }
+
+    .tips-card h3 {
+      margin: 0 0 8px;
+      font-size: 18px;
+    }
+
+    .tips-card ul {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    .score-legend {
+      display: grid;
+      gap: 10px;
+      margin-top: 12px;
+      padding: 16px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(180deg, rgba(216, 243, 241, 0.55), rgba(255, 255, 255, 0.9));
+    }
+
+    .score-legend div {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .action-panel {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .status-box {
+      min-height: 24px;
+      margin-top: 14px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .status-box.error {
+      color: var(--danger);
+    }
+
+    .status-box.success {
+      color: var(--mint);
+    }
+
+    .button {
+      border: none;
+      border-radius: 999px;
+      padding: 14px 20px;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease, background 0.18s ease;
+    }
+
+    .button:hover:not(:disabled) {
+      transform: translateY(-2px);
+    }
+
+    .button:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    .button:disabled {
+      cursor: not-allowed;
+      opacity: 0.5;
+    }
+
+    .button-primary {
+      color: white;
+      background: linear-gradient(135deg, #0f7d97, #1ea58f);
+      box-shadow: 0 18px 30px rgba(18, 136, 151, 0.22);
+    }
+
+    .button-primary:hover:not(:disabled) {
+      box-shadow: 0 20px 34px rgba(18, 136, 151, 0.26);
+    }
+
+    .button-secondary {
+      color: var(--accent-strong);
+      background: rgba(29, 140, 160, 0.1);
+      border: 1px solid rgba(29, 140, 160, 0.14);
+    }
+
+    .button-secondary:hover:not(:disabled) {
+      background: rgba(29, 140, 160, 0.15);
+    }
+
+    .report-shell {
+      overflow: hidden;
+    }
+
+    .report-state,
+    .report-content {
+      padding: 26px;
+    }
+
+    .report-state {
+      display: grid;
+      place-items: center;
+      min-height: 260px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    .report-state-inner {
+      max-width: 520px;
+    }
+
+    .report-state h3 {
+      margin: 16px 0 10px;
+      font-size: 26px;
+      color: var(--text);
+    }
+
+    .report-state p {
+      margin: 0;
+      line-height: 1.8;
+    }
+
+    .compass-ring {
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      margin: 0 auto;
+      position: relative;
+      border: 8px solid rgba(29, 140, 160, 0.12);
+      background:
+        conic-gradient(from 210deg, rgba(29, 140, 160, 0.2), rgba(30, 165, 143, 0.42), rgba(29, 140, 160, 0.2));
+      animation: float 3.6s ease-in-out infinite;
+    }
+
+    .compass-ring::before,
+    .compass-ring::after {
+      content: "";
+      position: absolute;
+      inset: 18px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.94);
+    }
+
+    .compass-ring::after {
+      inset: 30px 44px 18px;
+      border-radius: 999px 999px 999px 16px;
+      background: linear-gradient(180deg, #17a0b4, #1ea58f);
+      transform: rotate(22deg);
+      transform-origin: center 70%;
+      box-shadow: 0 10px 14px rgba(18, 136, 151, 0.18);
+    }
+
+    .loading {
+      display: grid;
+      gap: 14px;
+      justify-items: center;
+    }
+
+    .loading-spinner {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      border: 4px solid rgba(29, 140, 160, 0.16);
+      border-top-color: var(--accent);
+      animation: spin 1s linear infinite;
+    }
+
+    .report-content {
+      display: grid;
+      gap: 22px;
+    }
+
+    .report-block {
+      padding: 22px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(247, 252, 251, 0.96));
+    }
+
+    .report-block h3 {
+      margin: 0 0 16px;
+      font-size: 22px;
+      letter-spacing: -0.02em;
+    }
+
+    .report-block h4 {
+      margin: 0;
+      font-size: 16px;
+    }
+
+    .report-block p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.75;
+    }
+
+    .overview-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 18px;
+    }
+
+    .overview-item {
+      padding: 16px;
+      border-radius: var(--radius-md);
+      background: rgba(216, 243, 241, 0.42);
+      border: 1px solid rgba(29, 140, 160, 0.1);
+    }
+
+    .overview-item span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .overview-item strong {
+      display: block;
+      font-size: 18px;
+      line-height: 1.4;
+    }
+
+    .summary-box {
+      margin-top: 16px;
+      padding: 18px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(29, 140, 160, 0.1), rgba(30, 165, 143, 0.12));
+    }
+
+    .summary-box strong {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 16px;
+    }
+
+    .day-list {
+      display: grid;
+      gap: 18px;
+    }
+
+    .day-card {
+      padding: 20px;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.95);
+    }
+
+    .day-card-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid rgba(42, 103, 131, 0.1);
+      margin-bottom: 16px;
+    }
+
+    .day-card-header p {
+      font-size: 14px;
+    }
+
+    .period-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .period-card {
+      padding: 16px;
+      border-radius: var(--radius-md);
+      background: #f9fdfd;
+      border: 1px solid rgba(42, 103, 131, 0.1);
+      display: grid;
+      gap: 12px;
+    }
+
+    .period-card .label {
+      display: inline-flex;
+      width: fit-content;
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--accent-strong);
+      background: rgba(29, 140, 160, 0.12);
+    }
+
+    .period-meta {
+      display: grid;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.65;
+    }
+
+    .period-meta strong {
+      color: var(--text);
+      font-size: 15px;
+    }
+
+    .bullet-list,
+    .check-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 12px;
+    }
+
+    .bullet-list li,
+    .check-list li {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      color: var(--muted);
+      line-height: 1.75;
+    }
+
+    .bullet-list li::before,
+    .check-list li::before {
+      content: "";
+      width: 10px;
+      height: 10px;
+      margin-top: 9px;
+      border-radius: 999px;
+      flex: none;
+      background: linear-gradient(180deg, #1d8ca0, #1ea58f);
+      box-shadow: 0 0 0 4px rgba(29, 140, 160, 0.08);
+    }
+
+    .check-list li::before {
+      width: 14px;
+      height: 14px;
+      margin-top: 6px;
+      border-radius: 4px;
+      background: linear-gradient(180deg, rgba(29, 140, 160, 0.16), rgba(30, 165, 143, 0.18));
+      box-shadow: inset 0 0 0 1px rgba(29, 140, 160, 0.26);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+      overflow: hidden;
+      border-radius: 14px;
+    }
+
+    th,
+    td {
+      padding: 14px 12px;
+      text-align: left;
+      border-bottom: 1px solid rgba(42, 103, 131, 0.1);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    th {
+      background: rgba(216, 243, 241, 0.55);
+      color: var(--accent-strong);
+      font-size: 13px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .food-grid,
+    .score-grid {
+      display: grid;
+      gap: 14px;
+    }
+
+    .food-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .food-card {
+      padding: 16px;
+      border-radius: var(--radius-md);
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid rgba(42, 103, 131, 0.1);
+    }
+
+    .food-card span {
+      display: block;
+      margin-bottom: 10px;
+      font-size: 12px;
+      color: var(--accent-strong);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+
+    .score-grid {
+      grid-template-columns: minmax(180px, 220px) minmax(0, 1fr);
+      align-items: center;
+    }
+
+    .score-panel {
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      border-radius: var(--radius-lg);
+      background: linear-gradient(180deg, rgba(29, 140, 160, 0.1), rgba(30, 165, 143, 0.12));
+    }
+
+    .score-value {
+      font-size: clamp(40px, 7vw, 56px);
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      color: var(--accent-strong);
+      line-height: 1;
+    }
+
+    .score-caption {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .score-track {
+      width: 100%;
+      height: 12px;
+      margin-top: 16px;
+      border-radius: 999px;
+      background: rgba(29, 140, 160, 0.12);
+      overflow: hidden;
+    }
+
+    .score-fill {
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #1d8ca0 0%, #1ea58f 100%);
+    }
+
+    .score-notes {
+      display: grid;
+      gap: 12px;
+      color: var(--muted);
+    }
+
+    .score-notes strong {
+      color: var(--text);
+    }
+
+    .report-footer {
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.75;
+    }
+
+    .site-footer {
+      margin-top: 22px;
+      padding: 22px 24px;
+      border-radius: var(--radius-xl);
+      border: 1px solid rgba(255, 255, 255, 0.72);
+      background: rgba(14, 96, 117, 0.92);
+      box-shadow: var(--shadow);
+      color: rgba(244, 251, 252, 0.92);
+    }
+
+    .site-footer p {
+      margin: 0;
+      line-height: 1.8;
+      font-size: 14px;
+    }
+
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    @keyframes float {
+      0%,
+      100% {
+        transform: translateY(0);
+      }
+      50% {
+        transform: translateY(-7px);
+      }
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @media (max-width: 1080px) {
+      .hero-grid,
+      .workspace-grid,
+      .instruction-grid,
+      .score-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .overview-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .period-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .page {
+        width: min(calc(100% - 20px), var(--container));
+        padding: 16px 0 28px;
+      }
+
+      .hero,
+      .section,
+      .site-footer {
+        padding: 20px;
+        border-radius: 22px;
+      }
+
+      .form-card,
+      .report-state,
+      .report-content {
+        padding: 18px;
+      }
+
+      .form-grid,
+      .checkbox-grid,
+      .food-grid,
+      .overview-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .section-title {
+        font-size: 22px;
+      }
+
+      .button {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="hero">
+      <div class="hero-grid">
+        <div>
+          <div class="eyebrow-row">
+            <span class="eyebrow">Repository · ai-travel-planner</span>
+            <span class="version-chip">TRAVEL PLANNING FRAMEWORK v1.0</span>
+          </div>
+          <h1>AI Travel Planner<span>旅遊行程規劃器</span></h1>
+          <p>輸入旅遊條件，一鍵產生行程、預算、交通與行前準備建議。</p>
+        </div>
+
+        <aside class="hero-side" aria-label="工具亮點">
+          <h2>本頁可直接操作</h2>
+          <ul>
+            <li>依地點、天數、人數、預算與旅遊偏好，產出完整初步規劃草稿。</li>
+            <li>同時整理每日行程節奏、交通提醒、預算分配與行前清單。</li>
+            <li>適合作為課堂展示、旅伴討論與出發前的規劃起點。</li>
+          </ul>
+        </aside>
+      </div>
+    </header>
+
+    <section class="section" aria-labelledby="instructionsTitle">
+      <div class="section-header">
+        <div>
+          <h2 id="instructionsTitle" class="section-title">使用說明</h2>
+          <p class="section-subtitle">本工具可根據旅遊地點、天數、預算與偏好，產生初步旅遊行程規劃，適合作為行前規劃與討論草稿。</p>
+        </div>
+      </div>
+
+      <div class="instruction-grid">
+        <div class="intro-box">
+          <p>填入旅遊條件後，系統會依照旅遊風格、交通方式與行程強度，自動整理出每日安排、移動提醒、預算估算與行前準備建議。內容以規則式邏輯生成，不會假裝引用即時店家或交通資料，適合做為期末作業展示與規劃討論底稿。</p>
+          <div class="mini-tags" aria-label="功能摘要">
+            <span class="mini-tag">每日三時段安排</span>
+            <span class="mini-tag">交通提醒</span>
+            <span class="mini-tag">預算估算表</span>
+            <span class="mini-tag">在地美食方向</span>
+            <span class="mini-tag">行前清單</span>
+          </div>
+        </div>
+
+        <div class="highlight-box">
+          <p>建議先填寫地點、預算與旅遊風格，再視需求勾選美食、預算估算與行前清單，能得到較完整的規劃結果。</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="formTitle">
+      <div class="section-header">
+        <div>
+          <h2 id="formTitle" class="section-title">輸入表單</h2>
+          <p class="section-subtitle">以卡片式表單整理需求，輸入完成後即可產生可閱讀的旅遊規劃報告。</p>
+        </div>
+      </div>
+
+      <div class="workspace-grid">
+        <div class="form-card">
+          <form id="plannerForm" novalidate>
+            <div class="form-grid">
+              <div class="field-wide">
+                <label for="destination">旅遊地點</label>
+                <input id="destination" name="destination" type="text" placeholder="例如：澎湖、台南、台北、日本大阪">
+              </div>
+
+              <div class="field">
+                <label for="days">旅遊天數</label>
+                <input id="days" name="days" type="number" min="1" max="7" value="3">
+              </div>
+
+              <div class="field">
+                <label for="travelers">人數</label>
+                <input id="travelers" name="travelers" type="number" min="1" max="10" value="2">
+              </div>
+
+              <div class="field">
+                <label for="budget">總預算（新台幣）</label>
+                <input id="budget" name="budget" type="number" min="1" placeholder="例如：20000">
+              </div>
+
+              <div class="field">
+                <label for="transport">交通方式</label>
+                <select id="transport" name="transport">
+                  <option value="">請選擇</option>
+                  <option value="大眾運輸">大眾運輸</option>
+                  <option value="租車自駕">租車自駕</option>
+                  <option value="機車">機車</option>
+                  <option value="步行搭配大眾運輸">步行搭配大眾運輸</option>
+                  <option value="不確定，請幫我建議">不確定，請幫我建議</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="travelStyle">旅遊風格</label>
+                <select id="travelStyle" name="travelStyle">
+                  <option value="">請選擇</option>
+                  <option value="輕鬆慢遊">輕鬆慢遊</option>
+                  <option value="美食優先">美食優先</option>
+                  <option value="景點打卡">景點打卡</option>
+                  <option value="自然風景">自然風景</option>
+                  <option value="親子友善">親子友善</option>
+                  <option value="情侶約會">情侶約會</option>
+                  <option value="文化歷史">文化歷史</option>
+                  <option value="高 CP 值">高 CP 值</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="intensity">行程強度</label>
+                <select id="intensity" name="intensity">
+                  <option value="輕鬆">輕鬆</option>
+                  <option value="普通" selected>普通</option>
+                  <option value="充實">充實</option>
+                </select>
+              </div>
+
+              <div class="field-wide">
+                <label>需求勾選</label>
+                <div class="checkbox-grid">
+                  <label class="checkbox-option" for="localFood">
+                    <input id="localFood" name="localFood" type="checkbox">
+                    <span><strong>需要在地美食</strong>整理早餐、午餐、晚餐與小吃方向。</span>
+                  </label>
+
+                  <label class="checkbox-option" for="transportNote">
+                    <input id="transportNote" name="transportNote" type="checkbox">
+                    <span><strong>需要交通提醒</strong>補充移動安排、保險、停車或轉乘留意事項。</span>
+                  </label>
+
+                  <label class="checkbox-option" for="budgetEstimate">
+                    <input id="budgetEstimate" name="budgetEstimate" type="checkbox">
+                    <span><strong>需要預算估算</strong>提供每人、每日與主要費用分配建議。</span>
+                  </label>
+
+                  <label class="checkbox-option" for="packingChecklist">
+                    <input id="packingChecklist" name="packingChecklist" type="checkbox">
+                    <span><strong>需要行前準備清單</strong>整理出發前可逐項確認的檢查內容。</span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="field-wide">
+                <label for="specialNeeds">特殊需求</label>
+                <textarea id="specialNeeds" name="specialNeeds" placeholder="例如：不要太累、想看海、想吃在地小吃、需要停車資訊、想避開人潮"></textarea>
+              </div>
+            </div>
+          </form>
+
+          <div class="status-box" id="statusBox" aria-live="polite"></div>
+        </div>
+
+        <aside class="tips-card" aria-label="規劃提示">
+          <div>
+            <h3>規劃輸出內容</h3>
+            <ul>
+              <li>行程總覽與系統判讀</li>
+              <li>依天數展開的上午、下午、晚上規劃</li>
+              <li>交通提醒、預算估算、美食方向與風險整理</li>
+            </ul>
+          </div>
+
+          <div>
+            <h3>完整度評分邏輯</h3>
+            <p>系統會依輸入欄位內容計算 0 到 100 分的規劃完整度，幫助你判斷目前資訊是否足以產生具體草稿。</p>
+            <div class="score-legend">
+              <div><span>地點</span><strong>+20</strong></div>
+              <div><span>天數</span><strong>+10</strong></div>
+              <div><span>人數</span><strong>+10</strong></div>
+              <div><span>預算</span><strong>+20</strong></div>
+              <div><span>交通方式</span><strong>+15</strong></div>
+              <div><span>旅遊風格</span><strong>+15</strong></div>
+              <div><span>特殊需求</span><strong>+10</strong></div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="actionsTitle">
+      <div class="section-header">
+        <div>
+          <h2 id="actionsTitle" class="section-title">操作按鈕</h2>
+          <p class="section-subtitle">可快速產生、重設或匯出旅遊規劃結果。</p>
+        </div>
+      </div>
+
+      <div class="action-panel">
+        <button id="generateButton" class="button button-primary" type="button">產生旅遊行程</button>
+        <button id="exampleButton" class="button button-secondary" type="button">載入範例</button>
+        <button id="resetButton" class="button button-secondary" type="button">清除表單</button>
+        <button id="copyButton" class="button button-secondary" type="button" disabled>複製結果</button>
+        <button id="downloadButton" class="button button-secondary" type="button" disabled>下載 TXT</button>
+      </div>
+    </section>
+
+    <section class="section" id="resultSection" aria-labelledby="resultTitle">
+      <div class="section-header">
+        <div>
+          <h2 id="resultTitle" class="section-title">結果輸出區</h2>
+          <p class="section-subtitle">按下產生後，這裡會整理出完整旅遊規劃結果。</p>
+        </div>
+      </div>
+
+      <div class="report-shell">
+        <div class="report-state" id="reportState">
+          <div class="report-state-inner" id="stateContent">
+            <div class="compass-ring" aria-hidden="true"></div>
+            <h3>等待產生旅遊規劃</h3>
+            <p>先填寫旅遊條件，再按下「產生旅遊行程」。系統會根據你輸入的條件整理出完整報告，包含每日安排、交通建議與預算方向。</p>
+          </div>
+        </div>
+        <div class="report-content" id="reportContent" hidden></div>
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      <p>本作品為旅遊規劃流程展示工具，行程內容為規則式產生與示範用途，實際店家營業時間、交通資訊與價格仍需出發前再次確認。</p>
+    </footer>
+  </main>
+
+  <script>
+    (() => {
+      const plannerForm = document.getElementById("plannerForm");
+      const statusBox = document.getElementById("statusBox");
+      const generateButton = document.getElementById("generateButton");
+      const exampleButton = document.getElementById("exampleButton");
+      const resetButton = document.getElementById("resetButton");
+      const copyButton = document.getElementById("copyButton");
+      const downloadButton = document.getElementById("downloadButton");
+      const reportState = document.getElementById("reportState");
+      const stateContent = document.getElementById("stateContent");
+      const reportContent = document.getElementById("reportContent");
+      const resultSection = document.getElementById("resultSection");
+
+      const fields = {
+        destination: document.getElementById("destination"),
+        days: document.getElementById("days"),
+        travelers: document.getElementById("travelers"),
+        budget: document.getElementById("budget"),
+        transport: document.getElementById("transport"),
+        travelStyle: document.getElementById("travelStyle"),
+        intensity: document.getElementById("intensity"),
+        localFood: document.getElementById("localFood"),
+        transportNote: document.getElementById("transportNote"),
+        budgetEstimate: document.getElementById("budgetEstimate"),
+        packingChecklist: document.getElementById("packingChecklist"),
+        specialNeeds: document.getElementById("specialNeeds")
+      };
+
+      const styleBlueprints = {
+        "輕鬆慢遊": {
+          summary: "以留白與步調舒適為主，建議把交通與休息時間一起納入安排。",
+          focus: "街區散步、景點少量安排與舒服停留",
+          morningThemes: ["慢步熟悉周邊與早晨街景", "挑選一處重點景點安排行程", "保留悠閒早餐與採買時段"],
+          afternoonThemes: ["安排一段舒適散步與短程探訪", "選一個重點區域慢慢逛", "午后咖啡或休息時間"],
+          eveningThemes: ["輕鬆晚餐與夜間散步", "挑選夜景或燈光氛圍區域", "提早回住宿整理隔日行程"],
+          morningNotes: "上午以簡單移動與舒適節奏為主，避免一開始就排得太滿。",
+          afternoonNotes: "下午保留彈性，可視體力調整是否增加短停留點。",
+          eveningNotes: "晚上以放鬆收尾為主，適合安排散步、咖啡或提早休息。",
+          foodHints: {
+            breakfast: "可尋找在地早餐店、傳統市場周邊或步行可達的早午餐店。",
+            lunch: "中午適合安排環境舒服、能慢慢坐下來休息的餐廳。",
+            dinner: "晚餐可選擇口味穩定、評價良好且距離住宿不遠的店家。",
+            snacks: "點心可從散步區域附近的小店、甜品舖或伴手禮店著手。",
+            dessert: "飲料與甜點可優先找街區人氣店、景觀咖啡或舒適甜品店。"
+          }
+        },
+        "美食優先": {
+          summary: "用餐體驗會是這趟旅程主軸，行程節奏建議圍繞餐期與排隊時間調整。",
+          focus: "市場、小吃街、老店、熱門餐館與甜點路線",
+          morningThemes: ["市場早餐與街區暖身", "早午餐加在地小吃踩點", "先逛早市再安排主題區域"],
+          afternoonThemes: ["老街覓食與人氣餐館", "安排一段小吃密集區探索", "以餐廳與甜點店串接午後路線"],
+          eveningThemes: ["在地晚餐與夜間小吃", "夜市或散步型覓食行程", "留一段時間給甜點或飲料收尾"],
+          morningNotes: "熱門早餐或市場攤位建議提早前往，避開排隊尖峰。",
+          afternoonNotes: "下午可先安排較輕鬆行程，為晚餐留下食量與移動餘裕。",
+          eveningNotes: "晚餐後適合補一小段夜間散步，避免連續久坐或長時間排隊。",
+          foodHints: {
+            breakfast: "建議從在地市場、人氣早餐店或老字號早點開始。",
+            lunch: "午餐可鎖定地方招牌菜、經典小吃組合或 Google 評分較高店家。",
+            dinner: "晚餐適合安排代表性餐館、海鮮、熱炒或在地套餐料理。",
+            snacks: "小吃方向可找老街、夜市、港邊市集或市場周邊攤位。",
+            dessert: "飲料與甜點可優先找古早味甜品、手搖飲或特色冰品。"
+          }
+        },
+        "景點打卡": {
+          summary: "適合把重點地標與視覺記憶點排進主線，但要避免交通時間過長造成走馬看花。",
+          focus: "地標、觀景點、人氣街區與拍照友善場景",
+          morningThemes: ["主要地標與城市入口景點", "早上光線適合拍攝的熱門點", "先攻一到兩個高辨識度景點"],
+          afternoonThemes: ["人氣街區與代表性拍照路線", "串聯視覺風格鮮明的場景", "安排一段散步式拍照區域"],
+          eveningThemes: ["夜景、燈光裝置與收尾照片", "安排黃昏或藍調時段場景", "晚間走訪氣氛佳的景點周邊"],
+          morningNotes: "上午適合安排熱門景點，畫面清楚且人潮通常較少。",
+          afternoonNotes: "午後移動建議集中在同區域，避免只剩趕場沒有停留。",
+          eveningNotes: "晚上可安排夜景或室內景點，讓整天照片風格更完整。",
+          foodHints: {
+            breakfast: "早餐可選擇靠近第一站景點的店家，縮短移動時間。",
+            lunch: "中午適合安排在景點周邊、環境整潔且出餐穩定的餐廳。",
+            dinner: "晚餐可選擇夜景區、商圈或行程終點附近的高評價店家。",
+            snacks: "點心可穿插在拍照街區，找外帶方便的小店或咖啡吧。",
+            dessert: "甜點可安排在特色空間、設計咖啡店或觀景休息點。"
+          }
+        },
+        "自然風景": {
+          summary: "以戶外景色為主時，須保留天氣、日照與移動路線的彈性。",
+          focus: "海邊、步道、公園、觀景平台與戶外停留",
+          morningThemes: ["晨間景色與戶外緩啟動", "空氣較舒適的步道或海邊停留", "先安排自然景點主軸"],
+          afternoonThemes: ["觀景點、綠地與戶外慢行", "安排一段可坐下休息的風景區", "在同一區域延伸自然探索"],
+          eveningThemes: ["夕陽、夜色與安靜收尾", "黃昏散步與觀景平台", "晚上回到住宿附近輕鬆整理照片"],
+          morningNotes: "戶外行程建議早一點開始，避開正午高溫與曝曬。",
+          afternoonNotes: "午後行程請預留補水、休息與備案室內點。",
+          eveningNotes: "若有夕陽需求，建議確認觀景方向與回程時間。",
+          foodHints: {
+            breakfast: "早餐可選擇外帶方便、適合帶往海邊或公園的餐點。",
+            lunch: "午餐適合安排在風景區周邊餐廳，或先回市區補足體力。",
+            dinner: "晚餐可選擇回到住宿附近，避免夜間長途往返。",
+            snacks: "點心可準備麵包、水果、在地小吃或方便攜帶的補給。",
+            dessert: "飲料建議以補水為主，可搭配在地飲品或冰品休息。"
+          }
+        },
+        "親子友善": {
+          summary: "親子行程宜把安全、休息點與餐飲便利性放在前面，節奏不宜過度緊繃。",
+          focus: "安全、好移動、可休息且停留感受輕鬆的區域",
+          morningThemes: ["先安排最穩定的親子友善點", "早上精神較好，適合主行程", "從容易進出的地點開始"],
+          afternoonThemes: ["保留午休與輕鬆活動緩衝", "安排可坐下休息的室內外場域", "午后選擇移動較短的區域"],
+          eveningThemes: ["提早晚餐與輕鬆散步", "夜間行程以短時間為主", "回住宿前安排補給與整理"],
+          morningNotes: "請優先確認洗手間、遮蔭與臨時休息點。",
+          afternoonNotes: "中午過後建議安排節奏較平穩的活動，避免連續換點。",
+          eveningNotes: "晚上不建議排太晚，讓休息時間與隔日精神更穩定。",
+          foodHints: {
+            breakfast: "早餐可找座位舒適、出餐穩定、口味接受度高的店家。",
+            lunch: "午餐建議安排容易分食、環境明亮且有洗手間的餐廳。",
+            dinner: "晚餐以距離住宿近、候位較短、餐點穩定為優先。",
+            snacks: "點心可準備水果、餅乾、輕食或附近便利商店補給。",
+            dessert: "甜點建議以清爽、份量適中且方便分享的品項為主。"
+          }
+        },
+        "情侶約會": {
+          summary: "重點在氣氛與停留品質，白天可安排柔和節奏，傍晚與晚間保留景色亮點。",
+          focus: "夕陽、夜景、咖啡館、散步與有氛圍的用餐地點",
+          morningThemes: ["慢步開場與質感早餐", "選一個值得停留的景點暖身", "早上安排拍照與散步路線"],
+          afternoonThemes: ["咖啡館、街區與悠閒聊天時間", "選擇適合並肩散步的區域", "下午留給舒服停留與拍照"],
+          eveningThemes: ["夕陽、夜景與正式晚餐", "安排散步型約會路線", "用燈光與景色收尾整天節奏"],
+          morningNotes: "上午不必排太密，留出可以慢慢走的節奏更有質感。",
+          afternoonNotes: "下午建議安排一至兩個重點場景，避免整天都在趕路。",
+          eveningNotes: "傍晚到晚上的景色通常是亮點，建議提早卡位或預留移動時間。",
+          foodHints: {
+            breakfast: "可選擇安靜、有窗景或氣氛舒服的早餐店與咖啡館。",
+            lunch: "午餐適合找具有空間感、適合聊天與拍照的店家。",
+            dinner: "晚餐可安排景觀餐廳、氣氛佳的餐館或海邊、河畔周邊店家。",
+            snacks: "點心可從甜點店、可麗露、手作冰品或外帶小食著手。",
+            dessert: "飲料與甜點建議安排在夜景前後，作為情緒收束的節點。"
+          }
+        },
+        "文化歷史": {
+          summary: "行程可沿著老街、古蹟與博物館展開，建議預留閱讀與走逛時間。",
+          focus: "古蹟、老街、展館、歷史街區與地方故事脈絡",
+          morningThemes: ["以古蹟或歷史街區開場", "上午適合走訪展館與老建築", "先掌握地方脈絡與空間背景"],
+          afternoonThemes: ["安排博物館、巷弄與街區走讀", "沿著老城路線延伸探訪", "加入一段在地生活感觀察"],
+          eveningThemes: ["老街夜色與在地晚餐", "挑選有故事感的街區散步", "以安靜夜間路線收尾"],
+          morningNotes: "上午視線與體力較佳，適合安排需要閱讀或觀察的行程。",
+          afternoonNotes: "下午建議把相近街區串在一起，避免歷史景點分散造成疲勞。",
+          eveningNotes: "夜間可選擇較有氛圍的老街或文化空間周邊收尾。",
+          foodHints: {
+            breakfast: "早餐可從老字號店家、市場麵食或傳統豆漿店切入。",
+            lunch: "午餐適合安排地方特色料理、古城周邊老店或家常餐館。",
+            dinner: "晚餐可鎖定老街、文化園區或舊城區附近的人氣店家。",
+            snacks: "點心方向可找古早味餅鋪、老店甜品、街角點心或茶飲。",
+            dessert: "飲料與甜點可優先選在地茶館、冰品店或傳統甜湯。"
+          }
+        },
+        "高 CP 值": {
+          summary: "以花費效率與內容密度並重為主，建議集中同區域活動，減少不必要移動。",
+          focus: "免費或低花費景點、步行區與高效率餐飲安排",
+          morningThemes: ["先從免費景點與街區散步開始", "早上安排高效率、低花費主線", "用短距離移動串聯兩個重點點位"],
+          afternoonThemes: ["鎖定同區域的低花費行程", "以公園、老街或公共空間延伸安排", "午後保留簡單休息與補給"],
+          eveningThemes: ["選擇高評價平價晚餐與輕鬆散步", "晚間安排免費夜景或街區氛圍", "減少額外門票與長距離移動"],
+          morningNotes: "上午適合把免費景點與步行路線先排好，節省後續交通成本。",
+          afternoonNotes: "午後建議留在同區域，提高移動效率並避免額外花費。",
+          eveningNotes: "晚上可用平價美食與街區散步收尾，兼顧氣氛與預算。",
+          foodHints: {
+            breakfast: "早餐可從市場、平價老店與在地常見早餐店開始。",
+            lunch: "午餐可優先找份量足、價格穩定、評價不錯的在地小店。",
+            dinner: "晚餐適合平價熱食、套餐店、夜市小吃或地方餐館。",
+            snacks: "小吃方向可找市場、老街、夜市或排隊不過長的平價攤位。",
+            dessert: "飲料與甜點建議挑選在地人氣平價品項，避免高單價景觀店。"
+          }
+        }
+      };
+
+      const intensityConfig = {
+        "輕鬆": {
+          targetSpots: "2～3",
+          stay: "每段約 1.5～2 小時",
+          tone: "此行程適合保留較多停留與休息時間，建議每天安排 2～3 個主要景點，避免過度緊湊。"
+        },
+        "普通": {
+          targetSpots: "3～4",
+          stay: "每段約 1～1.5 小時",
+          tone: "此行程適合在重點景點與休息節奏之間取得平衡，建議每天安排 3～4 個主要點位。"
+        },
+        "充實": {
+          targetSpots: "4～5",
+          stay: "每段約 45～75 分鐘",
+          tone: "此行程偏向內容密度較高的安排，建議集中同一區域移動，避免行程看起來很多卻沒有足夠停留。"
+        }
+      };
+
+      const sampleForm = {
+        destination: "澎湖",
+        days: 4,
+        travelers: 4,
+        budget: 40000,
+        transport: "租車自駕",
+        travelStyle: "美食優先",
+        intensity: "普通",
+        localFood: true,
+        transportNote: true,
+        budgetEstimate: true,
+        packingChecklist: true,
+        specialNeeds: "不要排太累，想吃在地小吃，也希望每天有海邊或夕陽景點。"
+      };
+
+      const fixedRisks = [
+        "天氣變化可能影響戶外活動安排，請預留備案。",
+        "交通延誤或臨時改點可能造成後續時程壓縮。",
+        "景點營業時間與最後入場規則需出發前再次確認。",
+        "若現場加買伴手禮、加點餐飲或臨時搭車，預算可能超支。",
+        "行程過滿容易降低停留品質，建議保留緩衝時間。",
+        "餐廳與店家可能臨時公休，建議先備妥替代選項。"
+      ];
+
+      let latestPlainText = "";
+
+      function escapeHtml(value) {
+        return String(value)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function formatCurrency(value) {
+        return `NT$ ${Math.round(value).toLocaleString("zh-TW")}`;
+      }
+
+      function setStatus(message, type = "info") {
+        statusBox.textContent = message;
+        statusBox.className = `status-box ${type === "info" ? "" : type}`.trim();
+      }
+
+      function toggleExportButtons(enabled) {
+        copyButton.disabled = !enabled;
+        downloadButton.disabled = !enabled;
+      }
+
+      function setLoadingState() {
+        reportContent.hidden = true;
+        reportState.hidden = false;
+        stateContent.innerHTML = `
+          <div class="loading">
+            <div class="loading-spinner" aria-hidden="true"></div>
+            <h3>正在分析旅遊條件……</h3>
+            <p>系統正在整理行程節奏、交通提醒與預算方向，請稍候。</p>
+          </div>
+        `;
+      }
+
+      function setEmptyState() {
+        reportContent.hidden = true;
+        reportState.hidden = false;
+        stateContent.innerHTML = `
+          <div class="report-state-inner">
+            <div class="compass-ring" aria-hidden="true"></div>
+            <h3>等待產生旅遊規劃</h3>
+            <p>先填寫旅遊條件，再按下「產生旅遊行程」。系統會根據你輸入的條件整理出完整報告，包含每日安排、交通建議與預算方向。</p>
+          </div>
+        `;
+      }
+
+      function getFormData() {
+        return {
+          destination: fields.destination.value.trim(),
+          days: Number(fields.days.value),
+          travelers: Number(fields.travelers.value),
+          budget: Number(fields.budget.value),
+          transport: fields.transport.value,
+          travelStyle: fields.travelStyle.value,
+          intensity: fields.intensity.value,
+          localFood: fields.localFood.checked,
+          transportNote: fields.transportNote.checked,
+          budgetEstimate: fields.budgetEstimate.checked,
+          packingChecklist: fields.packingChecklist.checked,
+          specialNeeds: fields.specialNeeds.value.trim()
+        };
+      }
+
+      function validateData(data) {
+        const errors = [];
+
+        if (!data.destination) {
+          errors.push("請輸入旅遊地點。");
+        }
+
+        if (!Number.isInteger(data.days) || data.days < 1 || data.days > 7) {
+          errors.push("旅遊天數需介於 1 到 7 天。");
+        }
+
+        if (!Number.isInteger(data.travelers) || data.travelers < 1 || data.travelers > 10) {
+          errors.push("人數需介於 1 到 10 人。");
+        }
+
+        if (!Number.isFinite(data.budget) || data.budget <= 0) {
+          errors.push("總預算需填寫大於 0 的數字。");
+        }
+
+        if (!data.transport) {
+          errors.push("請選擇交通方式。");
+        }
+
+        if (!data.travelStyle) {
+          errors.push("請選擇旅遊風格。");
+        }
+
+        return errors;
+      }
+
+      function analyzeSpecialNeeds(text) {
+        const source = text || "";
+        return {
+          avoidTiring: /不要太累|輕鬆|慢慢來|別太趕/.test(source),
+          wantsSea: /海|海邊|夕陽|海景/.test(source),
+          wantsSnacks: /小吃|美食|夜市/.test(source),
+          parkingNeed: /停車/.test(source),
+          avoidCrowds: /避開人潮|不要人擠人|人少/.test(source),
+          childFriendly: /小孩|孩童|推車/.test(source)
+        };
+      }
+
+      function buildOverview(data, signals) {
+        const planTone = intensityConfig[data.intensity] || intensityConfig["普通"];
+        const blueprint = styleBlueprints[data.travelStyle] || styleBlueprints["輕鬆慢遊"];
+        const extraNotes = [];
+
+        if (signals.avoidTiring && data.intensity !== "輕鬆") {
+          extraNotes.push("你提到不希望太累，建議把跨區移動壓在一天一次以內。");
+        }
+
+        if (signals.wantsSea) {
+          extraNotes.push("特殊需求中提到海邊或夕陽，可優先把黃昏時段留給海岸、港邊或觀景點。");
+        }
+
+        if (signals.avoidCrowds) {
+          extraNotes.push("若想避開人潮，建議熱門景點安排在早上，晚餐則避開最尖峰時段。");
+        }
+
+        if (!extraNotes.length) {
+          extraNotes.push("如有住宿位置、指定景點或餐廳名單，後續可再加入做更細的微調。");
+        }
+
+        return {
+          destination: data.destination,
+          days: `${data.days} 天`,
+          travelers: `${data.travelers} 人`,
+          budget: formatCurrency(data.budget),
+          transport: data.transport,
+          travelStyle: data.travelStyle,
+          intensity: data.intensity,
+          focus: blueprint.focus,
+          summary: `${planTone.tone} ${blueprint.summary}`,
+          detail: extraNotes.join(" ")
+        };
+      }
+
+      function buildDayPlans(data, signals) {
+        const blueprint = styleBlueprints[data.travelStyle] || styleBlueprints["輕鬆慢遊"];
+        const planTone = intensityConfig[data.intensity] || intensityConfig["普通"];
+        const durations = {
+          "輕鬆": ["1.5 小時", "2 小時", "1.5 小時"],
+          "普通": ["1～1.5 小時", "1.5～2 小時", "1～1.5 小時"],
+          "充實": ["45～60 分鐘", "1～1.5 小時", "1 小時"]
+        }[data.intensity] || ["1～1.5 小時", "1.5～2 小時", "1～1.5 小時"];
+
+        const seaAddon = signals.wantsSea ? "若地點條件允許，可優先安排靠海、港邊或可看夕陽的位置。" : "";
+        const crowdAddon = signals.avoidCrowds ? "建議避開最熱門時段，提早或錯峰前往。" : "";
+        const easyAddon = signals.avoidTiring ? "請預留回住宿或找座位休息的緩衝。" : "";
+        const snackAddon = signals.wantsSnacks ? "可順路安排一至兩間在地小吃或飲料店。" : "";
+
+        const dayPlans = [];
+
+        for (let day = 1; day <= data.days; day += 1) {
+          const morningTheme = day === 1
+            ? `抵達 ${data.destination} 與環境熟悉`
+            : blueprint.morningThemes[(day - 2 + blueprint.morningThemes.length) % blueprint.morningThemes.length];
+
+          const afternoonTheme = day === data.days && data.days > 1
+            ? "整理採買與回程前緩衝"
+            : blueprint.afternoonThemes[(day - 1) % blueprint.afternoonThemes.length];
+
+          const eveningTheme = day === data.days && data.days > 1
+            ? "旅程收尾與返程準備"
+            : blueprint.eveningThemes[(day - 1) % blueprint.eveningThemes.length];
+
+          const dayFocus = day === 1
+            ? `建議先處理入住、寄放行李與生活機能熟悉，再安排第一個重點區域。`
+            : day === data.days && data.days > 1
+              ? `最後一天建議減少跨區移動，把握採買、回顧與返程節奏。`
+              : `這一天可安排 ${planTone.targetSpots} 個主要點位，重點放在 ${blueprint.focus}。`;
+
+          dayPlans.push({
+            title: `Day ${day}`,
+            focus: dayFocus,
+            periods: [
+              {
+                label: "上午",
+                theme: morningTheme,
+                activity: day === 1
+                  ? `抵達 ${data.destination} 後，先確認住宿、周邊補給與主要動線，再用輕鬆步調展開第一段行程。`
+                  : `上午適合先安排一個主題明確的區域，依 ${data.travelStyle} 的方向展開探索，保留照片、休息與移動餘裕。`,
+                duration: durations[0],
+                note: [blueprint.morningNotes, crowdAddon].filter(Boolean).join(" ")
+              },
+              {
+                label: "下午",
+                theme: afternoonTheme,
+                activity: day === data.days && data.days > 1
+                  ? `下午以整理行李、補買伴手禮或完成最後一個順路景點為主，避免再安排太遠的點。`
+                  : `下午延續同區域行程最有效率，可安排重點景點、散步路線或停留品質較高的活動。 ${snackAddon}`.trim(),
+                duration: durations[1],
+                note: [blueprint.afternoonNotes, easyAddon].filter(Boolean).join(" ")
+              },
+              {
+                label: "晚上",
+                theme: eveningTheme,
+                activity: day === data.days && data.days > 1
+                  ? `晚上建議提早整理隔日返程需求，確認交通時間，並安排一段輕鬆晚餐作為旅程收尾。`
+                  : `晚上適合用晚餐、夜景、散步或短暫夜間活動收尾，讓整體節奏完整。 ${seaAddon}`.trim(),
+                duration: durations[2],
+                note: [blueprint.eveningNotes, data.transport === "租車自駕" ? "若自行開車，晚間請一併確認停車與回住宿動線。" : ""].filter(Boolean).join(" ")
+              }
+            ]
+          });
+        }
+
+        return dayPlans;
+      }
+
+      function getTransportAdvice(data, signals) {
+        const common = [];
+        const routeHint = data.days >= 4
+          ? "天數較多時，建議把景點分成區域分日安排，移動會更順。"
+          : "天數較短時，建議先鎖定必去區域，避免跨區往返。";
+
+        common.push(routeHint);
+
+        if (signals.avoidCrowds) {
+          common.push("若想避開尖峰人潮，建議提早出發，並預留轉乘或停車緩衝。");
+        }
+
+        if (signals.parkingNeed) {
+          common.push("你有提到停車需求，建議把景點周邊停車場或替代停放點先列入備案。");
+        }
+
+        if (data.transport === "租車自駕") {
+          return {
+            title: "交通建議",
+            lead: "本次以租車自駕為主，適合景點分散、想保留彈性移動或同行人數較多的情境。",
+            items: [
+              "出發前請確認租車保險內容、取還車規則與里程限制。",
+              "行程中請預留停車、加油與臨時繞路的時間與費用。",
+              "返程當天請特別留意還車時間，避免壓縮機場、車站或下一段交通。",
+              ...common
+            ]
+          };
+        }
+
+        if (data.transport === "機車") {
+          return {
+            title: "交通建議",
+            lead: "機車移動靈活，適合中短距離串聯景點，但要特別注意天氣與體感負擔。",
+            items: [
+              "請準備防曬、雨具與可快速穿脫的外套，避免天候變化影響行程。",
+              "路線不建議排得太遠，尤其下午與晚上容易因疲勞拉低整體體驗。",
+              "停車、加油與道路狀況請事前留意，避免臨時找路拖慢節奏。",
+              ...common
+            ]
+          };
+        }
+
+        if (data.transport === "大眾運輸") {
+          return {
+            title: "交通建議",
+            lead: "大眾運輸適合市區集中、班次穩定的旅程，關鍵在於先掌握班次節奏。",
+            items: [
+              "出發前請查詢班次、末班車時間與可能的轉乘位置。",
+              "行程之間請保留轉乘與步行緩衝，避免景點一拖延就連動影響後續安排。",
+              "若熱門景點距離較遠，建議預先評估是否需要改搭計程車或分區安排。",
+              ...common
+            ]
+          };
+        }
+
+        if (data.transport === "步行搭配大眾運輸") {
+          return {
+            title: "交通建議",
+            lead: "步行搭配大眾運輸適合景點相對集中、想用散步感受街區節奏的規劃方式。",
+            items: [
+              "請把主要景點集中在同一區域，步行距離控制在舒服可接受的範圍。",
+              "中段行程可搭配捷運、公車或計程車補位，避免體力在移動上消耗過多。",
+              "若安排夜間散步，請一併確認回程班次與住宿周邊動線。",
+              ...common
+            ]
+          };
+        }
+
+        return {
+          title: "交通建議",
+          lead: inferTransportSuggestion(data),
+          items: [
+            "若景點分散、同行人數較多或有較多行李，通常租車自駕會更有效率。",
+            "若主要活動集中在市區、老街或車站周邊，大眾運輸與步行會比較省事。",
+            "若想用較高機動性串聯中短距離景點，可評估機車，但要留意天候與體力。",
+            ...common
+          ]
+        };
+      }
+
+      function inferTransportSuggestion(data) {
+        const destination = data.destination;
+        const cityPattern = /台北|台中|台南|高雄|嘉義|新竹|大阪|東京|京都|首爾|香港/;
+        const spreadPattern = /澎湖|墾丁|花蓮|台東|宜蘭|沖繩|北海道|南投/;
+
+        if (spreadPattern.test(destination) || data.days >= 4) {
+          return "若景點分散、停留天數較多，建議以租車自駕為主；若集中在市區核心，再改用大眾運輸即可。";
+        }
+
+        if (cityPattern.test(destination)) {
+          return "若以市區與熱門街區為主，建議先考慮大眾運輸或步行搭配大眾運輸，移動通常較省心。";
+        }
+
+        return "若景點彼此距離較遠，建議租車；若主要活動集中在車站、老街或市中心，可使用大眾運輸。";
+      }
+
+      function buildBudgetEstimate(data) {
+        const ratios = getBudgetRatios(data);
+        const total = data.budget;
+        const items = [
+          { label: "住宿", ratio: ratios.stay, hint: "依天數與區域調整，若住市區通常可節省移動時間。" },
+          { label: "餐飲", ratio: ratios.food, hint: "若偏向美食或多人同行，可保留稍高彈性。" },
+          { label: "交通", ratio: ratios.transport, hint: "含車票、油資、停車或短程補位交通。" },
+          { label: "景點與門票", ratio: ratios.tickets, hint: "包含博物館、展館、船票或付費體驗。" },
+          { label: "預備金", ratio: ratios.reserve, hint: "建議保留給臨時加購、天候變化或突發需求。" }
+        ];
+
+        let allocated = 0;
+        const rows = items.map((item, index) => {
+          const raw = index === items.length - 1 ? total - allocated : Math.round((total * item.ratio) / 100 / 100) * 100;
+          allocated += raw;
+          return {
+            ...item,
+            amount: raw
+          };
+        });
+
+        return {
+          totalPerPerson: Math.round(total / data.travelers),
+          perPersonPerDay: Math.round(total / data.travelers / data.days),
+          rows
+        };
+      }
+
+      function getBudgetRatios(data) {
+        const base = {
+          stay: 35,
+          food: 24,
+          transport: 18,
+          tickets: 11,
+          reserve: 12
+        };
+
+        if (data.travelStyle === "美食優先") {
+          base.food += 6;
+          base.tickets -= 3;
+          base.reserve -= 3;
+        }
+
+        if (data.travelStyle === "自然風景" || data.travelStyle === "景點打卡") {
+          base.tickets += 3;
+          base.reserve -= 1;
+          base.food -= 2;
+        }
+
+        if (data.travelStyle === "高 CP 值") {
+          base.tickets -= 3;
+          base.reserve += 2;
+          base.stay -= 1;
+          base.food += 2;
+        }
+
+        if (data.transport === "租車自駕") {
+          base.transport += 6;
+          base.tickets -= 2;
+          base.reserve -= 4;
+        } else if (data.transport === "機車") {
+          base.transport += 3;
+          base.reserve -= 2;
+          base.stay -= 1;
+        } else if (data.transport === "步行搭配大眾運輸") {
+          base.transport -= 2;
+          base.reserve += 2;
+        }
+
+        const total = Object.values(base).reduce((sum, value) => sum + value, 0);
+        if (total !== 100) {
+          base.reserve += 100 - total;
+        }
+
+        return base;
+      }
+
+      function buildFoodGuide(data) {
+        const blueprint = styleBlueprints[data.travelStyle] || styleBlueprints["輕鬆慢遊"];
+        return blueprint.foodHints;
+      }
+
+      function buildChecklist() {
+        return [
+          "身分證件",
+          "交通票券",
+          "住宿確認",
+          "行動電源",
+          "雨具",
+          "常備藥",
+          "現金",
+          "充電器",
+          "防曬用品",
+          "旅遊保險確認"
+        ];
+      }
+
+      function calculateCompleteness(data) {
+        let score = 0;
+
+        if (data.destination) {
+          score += 20;
+        }
+        if (Number.isInteger(data.days) && data.days >= 1 && data.days <= 7) {
+          score += 10;
+        }
+        if (Number.isInteger(data.travelers) && data.travelers >= 1 && data.travelers <= 10) {
+          score += 10;
+        }
+        if (Number.isFinite(data.budget) && data.budget > 0) {
+          score += 20;
+        }
+        if (data.transport) {
+          score += 15;
+        }
+        if (data.travelStyle) {
+          score += 15;
+        }
+        if (data.specialNeeds) {
+          score += 10;
+        }
+
+        let comment = "";
+        if (score >= 90) {
+          comment = "目前規劃資訊完整度很高，已足以產生具體草稿，後續只需補充住宿位置或指定景點即可細化。";
+        } else if (score >= 75) {
+          comment = "目前規劃資訊完整度良好，已足以產生初步行程，但仍建議補充住宿位置與必去景點。";
+        } else if (score >= 55) {
+          comment = "目前已有基礎資料可供規劃，若再補上交通細節或更明確的偏好，結果會更貼近實際需求。";
+        } else {
+          comment = "目前資訊仍偏少，建議補充預算、交通方式與偏好條件，能讓規劃結果更具參考價值。";
+        }
+
+        return { score, comment };
+      }
+
+      function createReport(data) {
+        const signals = analyzeSpecialNeeds(data.specialNeeds);
+        return {
+          createdAt: new Intl.DateTimeFormat("zh-TW", {
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit",
+            hour: "2-digit",
+            minute: "2-digit"
+          }).format(new Date()),
+          overview: buildOverview(data, signals),
+          dayPlans: buildDayPlans(data, signals),
+          transport: getTransportAdvice(data, signals),
+          budget: data.budgetEstimate ? buildBudgetEstimate(data) : null,
+          food: data.localFood ? buildFoodGuide(data) : null,
+          checklist: data.packingChecklist ? buildChecklist() : null,
+          risks: fixedRisks,
+          completeness: calculateCompleteness(data),
+          specialNeeds: data.specialNeeds,
+          transportNoteEnabled: data.transportNote
+        };
+      }
+
+      function renderReport(report) {
+        const overviewHtml = `
+          <div class="report-block">
+            <h3>行程總覽</h3>
+            <p>以下規劃依照輸入條件產生，適合作為旅遊討論與後續細化的基礎版本。</p>
+            <div class="overview-grid">
+              <div class="overview-item"><span>目的地</span><strong>${escapeHtml(report.overview.destination)}</strong></div>
+              <div class="overview-item"><span>天數</span><strong>${escapeHtml(report.overview.days)}</strong></div>
+              <div class="overview-item"><span>人數</span><strong>${escapeHtml(report.overview.travelers)}</strong></div>
+              <div class="overview-item"><span>總預算</span><strong>${escapeHtml(report.overview.budget)}</strong></div>
+              <div class="overview-item"><span>交通方式</span><strong>${escapeHtml(report.overview.transport)}</strong></div>
+              <div class="overview-item"><span>旅遊風格</span><strong>${escapeHtml(report.overview.travelStyle)}</strong></div>
+              <div class="overview-item"><span>行程強度</span><strong>${escapeHtml(report.overview.intensity)}</strong></div>
+              <div class="overview-item"><span>規劃重點</span><strong>${escapeHtml(report.overview.focus)}</strong></div>
+            </div>
+            <div class="summary-box">
+              <strong>系統判斷</strong>
+              <p>${escapeHtml(report.overview.summary)}</p>
+              <p>${escapeHtml(report.overview.detail)}</p>
+            </div>
+            ${report.specialNeeds ? `<div class="summary-box"><strong>特殊需求摘要</strong><p>${escapeHtml(report.specialNeeds)}</p></div>` : ""}
+          </div>
+        `;
+
+        const dayPlansHtml = `
+          <div class="report-block">
+            <h3>每日行程規劃</h3>
+            <div class="day-list">
+              ${report.dayPlans.map((dayPlan) => `
+                <article class="day-card">
+                  <div class="day-card-header">
+                    <div>
+                      <h4>${escapeHtml(dayPlan.title)}</h4>
+                    </div>
+                    <p>${escapeHtml(dayPlan.focus)}</p>
+                  </div>
+                  <div class="period-grid">
+                    ${dayPlan.periods.map((period) => `
+                      <section class="period-card">
+                        <span class="label">${escapeHtml(period.label)}</span>
+                        <div class="period-meta">
+                          <div><strong>行程主題</strong><br>${escapeHtml(period.theme)}</div>
+                          <div><strong>建議活動</strong><br>${escapeHtml(period.activity)}</div>
+                          <div><strong>停留時間</strong><br>${escapeHtml(period.duration)}</div>
+                          <div><strong>備註</strong><br>${escapeHtml(period.note)}</div>
+                        </div>
+                      </section>
+                    `).join("")}
+                  </div>
+                </article>
+              `).join("")}
+            </div>
+          </div>
+        `;
+
+        const transportItems = report.transport.items.map((item) => `<li>${escapeHtml(item)}</li>`).join("");
+        const transportHtml = `
+          <div class="report-block">
+            <h3>${escapeHtml(report.transport.title)}</h3>
+            <p>${escapeHtml(report.transport.lead)}</p>
+            <ul class="bullet-list" style="margin-top: 16px;">
+              ${transportItems}
+            </ul>
+            ${report.transportNoteEnabled ? `<p style="margin-top: 14px;">已啟用交通提醒，以上內容可作為安排取車、轉乘、停車與返程節奏的檢查基準。</p>` : `<p style="margin-top: 14px;">本次未勾選交通提醒加強版，以上先提供核心移動建議。</p>`}
+          </div>
+        `;
+
+        const budgetHtml = report.budget ? `
+          <div class="report-block">
+            <h3>預算估算</h3>
+            <p>以下為粗估配置，實際花費仍會因住宿區位、交通方式與餐飲選擇而變動。</p>
+            <div class="overview-grid" style="margin-top: 16px;">
+              <div class="overview-item"><span>每人總預算</span><strong>${escapeHtml(formatCurrency(report.budget.totalPerPerson))}</strong></div>
+              <div class="overview-item"><span>每人每日預算</span><strong>${escapeHtml(formatCurrency(report.budget.perPersonPerDay))}</strong></div>
+              <div class="overview-item"><span>總人數</span><strong>${escapeHtml(report.overview.travelers)}</strong></div>
+              <div class="overview-item"><span>旅程天數</span><strong>${escapeHtml(report.overview.days)}</strong></div>
+            </div>
+            <table aria-label="預算估算表">
+              <thead>
+                <tr>
+                  <th>項目</th>
+                  <th>建議比例</th>
+                  <th>金額</th>
+                  <th>說明</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${report.budget.rows.map((row) => `
+                  <tr>
+                    <td>${escapeHtml(row.label)}</td>
+                    <td>${escapeHtml(`${row.ratio}%`)}</td>
+                    <td>${escapeHtml(formatCurrency(row.amount))}</td>
+                    <td>${escapeHtml(row.hint)}</td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        ` : "";
+
+        const foodHtml = report.food ? `
+          <div class="report-block">
+            <h3>在地美食方向</h3>
+            <div class="food-grid">
+              <div class="food-card"><span>早餐方向</span><p>${escapeHtml(report.food.breakfast)}</p></div>
+              <div class="food-card"><span>午餐方向</span><p>${escapeHtml(report.food.lunch)}</p></div>
+              <div class="food-card"><span>晚餐方向</span><p>${escapeHtml(report.food.dinner)}</p></div>
+              <div class="food-card"><span>小吃方向</span><p>${escapeHtml(report.food.snacks)}</p></div>
+              <div class="food-card" style="grid-column: 1 / -1;"><span>飲料或甜點方向</span><p>${escapeHtml(report.food.dessert)}</p></div>
+            </div>
+          </div>
+        ` : "";
+
+        const checklistHtml = report.checklist ? `
+          <div class="report-block">
+            <h3>行前準備清單</h3>
+            <ul class="check-list">
+              ${report.checklist.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}
+            </ul>
+          </div>
+        ` : "";
+
+        const riskHtml = `
+          <div class="report-block">
+            <h3>風險提醒</h3>
+            <ul class="bullet-list">
+              ${report.risks.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}
+            </ul>
+          </div>
+        `;
+
+        const scoreHtml = `
+          <div class="report-block">
+            <h3>完成度評分</h3>
+            <div class="score-grid">
+              <div class="score-panel">
+                <div class="score-value">${report.completeness.score}</div>
+                <div class="score-caption">規劃完整度分數</div>
+              </div>
+              <div class="score-notes">
+                <div>
+                  <strong>評語</strong>
+                  <p>目前規劃資訊完整度 ${report.completeness.score} 分，${report.completeness.comment}</p>
+                </div>
+                <div>
+                  <strong>完成度條</strong>
+                  <div class="score-track" aria-hidden="true">
+                    <div class="score-fill" style="width: ${report.completeness.score}%;"></div>
+                  </div>
+                </div>
+                <p>建議把住宿區域、必去景點或不能錯過的餐廳再補進來，之後就能進一步細化每日停留順序。</p>
+              </div>
+            </div>
+          </div>
+        `;
+
+        const footerHtml = `
+          <div class="report-footer">
+            產生時間：${escapeHtml(report.createdAt)}。本規劃內容為規則式整理結果，實際交通班次、營業時間、票價與店家狀況仍需於出發前再次確認。
+          </div>
+        `;
+
+        reportContent.innerHTML = [
+          overviewHtml,
+          dayPlansHtml,
+          transportHtml,
+          budgetHtml,
+          foodHtml,
+          checklistHtml,
+          riskHtml,
+          scoreHtml,
+          footerHtml
+        ].join("");
+
+        reportState.hidden = true;
+        reportContent.hidden = false;
+      }
+
+      function buildPlainText(report) {
+        const lines = [];
+
+        lines.push("AI Travel Planner 旅遊行程規劃器");
+        lines.push("TRAVEL PLANNING FRAMEWORK v1.0");
+        lines.push("");
+        lines.push("【行程總覽】");
+        lines.push(`目的地：${report.overview.destination}`);
+        lines.push(`天數：${report.overview.days}`);
+        lines.push(`人數：${report.overview.travelers}`);
+        lines.push(`總預算：${report.overview.budget}`);
+        lines.push(`交通方式：${report.overview.transport}`);
+        lines.push(`旅遊風格：${report.overview.travelStyle}`);
+        lines.push(`行程強度：${report.overview.intensity}`);
+        lines.push(`規劃重點：${report.overview.focus}`);
+        lines.push(`系統判斷：${report.overview.summary}`);
+        lines.push(`補充說明：${report.overview.detail}`);
+        if (report.specialNeeds) {
+          lines.push(`特殊需求：${report.specialNeeds}`);
+        }
+
+        lines.push("");
+        lines.push("【每日行程規劃】");
+        report.dayPlans.forEach((dayPlan) => {
+          lines.push(dayPlan.title);
+          lines.push(`當日重點：${dayPlan.focus}`);
+          dayPlan.periods.forEach((period) => {
+            lines.push(`${period.label}`);
+            lines.push(`- 行程主題：${period.theme}`);
+            lines.push(`- 建議活動：${period.activity}`);
+            lines.push(`- 停留時間：${period.duration}`);
+            lines.push(`- 備註：${period.note}`);
+          });
+          lines.push("");
+        });
+
+        lines.push("【交通建議】");
+        lines.push(report.transport.lead);
+        report.transport.items.forEach((item) => {
+          lines.push(`- ${item}`);
+        });
+        lines.push(report.transportNoteEnabled ? "已啟用交通提醒加強版。" : "本次未勾選交通提醒加強版。");
+
+        if (report.budget) {
+          lines.push("");
+          lines.push("【預算估算】");
+          lines.push(`每人總預算：${formatCurrency(report.budget.totalPerPerson)}`);
+          lines.push(`每人每日預算：${formatCurrency(report.budget.perPersonPerDay)}`);
+          report.budget.rows.forEach((row) => {
+            lines.push(`- ${row.label}｜${row.ratio}%｜${formatCurrency(row.amount)}｜${row.hint}`);
+          });
+        }
+
+        if (report.food) {
+          lines.push("");
+          lines.push("【在地美食方向】");
+          lines.push(`早餐方向：${report.food.breakfast}`);
+          lines.push(`午餐方向：${report.food.lunch}`);
+          lines.push(`晚餐方向：${report.food.dinner}`);
+          lines.push(`小吃方向：${report.food.snacks}`);
+          lines.push(`飲料或甜點方向：${report.food.dessert}`);
+        }
+
+        if (report.checklist) {
+          lines.push("");
+          lines.push("【行前準備清單】");
+          report.checklist.forEach((item) => {
+            lines.push(`- ${item}`);
+          });
+        }
+
+        lines.push("");
+        lines.push("【風險提醒】");
+        report.risks.forEach((item) => {
+          lines.push(`- ${item}`);
+        });
+
+        lines.push("");
+        lines.push("【完成度評分】");
+        lines.push(`分數：${report.completeness.score}`);
+        lines.push(`評語：目前規劃資訊完整度 ${report.completeness.score} 分，${report.completeness.comment}`);
+        lines.push("");
+        lines.push(`產生時間：${report.createdAt}`);
+        lines.push("提醒：本作品不串接即時旅遊 API，內容為規則式產生，實際旅遊前仍需確認交通、天氣、店家營業時間與價格。");
+
+        return lines.join("\n");
+      }
+
+      async function copyText(text) {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          return;
+        }
+
+        const helper = document.createElement("textarea");
+        helper.value = text;
+        helper.setAttribute("readonly", "");
+        helper.style.position = "absolute";
+        helper.style.left = "-9999px";
+        document.body.appendChild(helper);
+        helper.select();
+        document.execCommand("copy");
+        document.body.removeChild(helper);
+      }
+
+      function downloadTextFile(content) {
+        const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement("a");
+        anchor.href = url;
+        anchor.download = "travel-plan.txt";
+        document.body.appendChild(anchor);
+        anchor.click();
+        document.body.removeChild(anchor);
+        URL.revokeObjectURL(url);
+      }
+
+      function fillForm(data) {
+        fields.destination.value = data.destination;
+        fields.days.value = String(data.days);
+        fields.travelers.value = String(data.travelers);
+        fields.budget.value = String(data.budget);
+        fields.transport.value = data.transport;
+        fields.travelStyle.value = data.travelStyle;
+        fields.intensity.value = data.intensity;
+        fields.localFood.checked = data.localFood;
+        fields.transportNote.checked = data.transportNote;
+        fields.budgetEstimate.checked = data.budgetEstimate;
+        fields.packingChecklist.checked = data.packingChecklist;
+        fields.specialNeeds.value = data.specialNeeds;
+      }
+
+      function resetPlanner() {
+        plannerForm.reset();
+        fields.days.value = "3";
+        fields.travelers.value = "2";
+        fields.intensity.value = "普通";
+        latestPlainText = "";
+        toggleExportButtons(false);
+        setStatus("表單已清除，已恢復預設值。", "success");
+        setEmptyState();
+      }
+
+      function scrollToResults() {
+        resultSection.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+
+      function handleGenerate() {
+        const data = getFormData();
+        const errors = validateData(data);
+
+        if (errors.length) {
+          latestPlainText = "";
+          toggleExportButtons(false);
+          setStatus(errors.join(" "), "error");
+          return;
+        }
+
+        setStatus("已收到條件，正在整理旅遊規劃。", "success");
+        setLoadingState();
+        scrollToResults();
+
+        window.setTimeout(() => {
+          const report = createReport(data);
+          renderReport(report);
+          latestPlainText = buildPlainText(report);
+          toggleExportButtons(true);
+          setStatus("旅遊規劃已產生完成，可複製結果或下載 TXT。", "success");
+          scrollToResults();
+        }, 880);
+      }
+
+      async function handleCopy() {
+        if (!latestPlainText) {
+          setStatus("目前沒有可複製的結果，請先產生旅遊規劃。", "error");
+          return;
+        }
+
+        try {
+          await copyText(latestPlainText);
+          setStatus("已將旅遊規劃複製到剪貼簿。", "success");
+        } catch (error) {
+          setStatus("複製失敗，請改用下載 TXT。", "error");
+        }
+      }
+
+      function handleDownload() {
+        if (!latestPlainText) {
+          setStatus("目前沒有可下載的結果，請先產生旅遊規劃。", "error");
+          return;
+        }
+
+        downloadTextFile(latestPlainText);
+        setStatus("已下載 travel-plan.txt。", "success");
+      }
+
+      generateButton.addEventListener("click", handleGenerate);
+      exampleButton.addEventListener("click", () => {
+        fillForm(sampleForm);
+        setStatus("已載入範例資料，可直接產生旅遊規劃。", "success");
+      });
+      resetButton.addEventListener("click", resetPlanner);
+      copyButton.addEventListener("click", handleCopy);
+      downloadButton.addEventListener("click", handleDownload);
+
+      setEmptyState();
+      toggleExportButtons(false);
+    })();
+  </script>
+</body>
+</html>
